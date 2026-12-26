@@ -13,6 +13,7 @@ const routes = [
   () => `/pay/user-${1000 + Math.floor(Math.random() * 500)}`,
   () => `/db/order-${5000 + Math.floor(Math.random() * 2000)}`,
   (i) => `/auth/${Math.random() < 0.5 ? "valid-token" : "bad-token-" + i}`,
+  () => `/memory/job-${7000 + Math.floor(Math.random() * 3000)}`,
 ];
 
 function randomDelay(minMs = 300, maxMs = 2000) {

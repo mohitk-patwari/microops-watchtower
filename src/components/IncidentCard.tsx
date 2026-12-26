@@ -7,6 +7,7 @@
 
 import { useRouter } from "next/navigation";
 import { Incident } from "@/types/incidents";
+import { PRIORITY_BANDS } from "@/lib/utils";
 
 interface Props {
   incident: Incident;
@@ -34,10 +35,10 @@ export default function IncidentCard({ incident, onResolve, onError }: Props) {
 
   // Priority badge color mapping
   const getPriorityBadgeClass = (priority: number) => {
-    if (priority >= 7) {
+    if (priority >= PRIORITY_BANDS.high) {
       return "bg-red-100 text-red-800 border-red-200";
     }
-    if (priority >= 4) {
+    if (priority >= PRIORITY_BANDS.medium) {
       return "bg-yellow-100 text-yellow-800 border-yellow-200";
     }
     return "bg-green-100 text-green-800 border-green-200";

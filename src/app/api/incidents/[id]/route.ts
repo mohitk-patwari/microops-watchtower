@@ -21,6 +21,9 @@ interface RouteParams {
 
 /**
  * GET /api/incidents/[id]
+ * Used by the incident detail page: fetch one incident by its id.
+ *
+ * GET /api/incidents/[id]
  * Returns a single incident or 404
  */
 export async function GET(
@@ -57,6 +60,10 @@ export async function GET(
 }
 
 /**
+ * FLOW STEP 11 — ACT: the Resolve button ends up here and sets the status to "resolved".
+ * (It can also change the priority.) A resolved incident drops out of the open view
+ * but stays in the database, and its raw events stay in `events`.
+ *
  * PATCH /api/incidents/[id]
  * Body: { status?: string, priority?: number, ... }
  * Updates incident and returns the updated document
@@ -90,7 +97,7 @@ export async function PATCH(
     // Build update document
     const updateDoc: IncidentUpdateDocument = {
       $set: {
-        lastSeen: new Date(), // Always update timestamp
+        lastSeen: new Date(), // NOTE: every update also moves lastSeen to now
       },
     };
 

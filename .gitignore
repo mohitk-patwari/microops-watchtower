@@ -33,6 +33,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# ...but DO commit the template with the variable names (no secrets in it)
+!.env.example
 
 # vercel
 .vercel
@@ -40,3 +42,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# python virtual environment (not part of this Node project)
+venv/
+.venv/

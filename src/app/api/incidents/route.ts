@@ -25,6 +25,10 @@ import {
 import { IncidentQueryFilter, IncidentCreateRequest } from "@/types/incidents";
 
 /**
+ * FLOW STEP 9 — READ: this is what the dashboard calls to get the list of incidents.
+ * It turns the URL filters into a MongoDB query, sorts newest activity first, and
+ * returns 10 incidents per page. It only reads the `incidents` collection (never `events`).
+ *
  * GET /api/incidents
  * Query params:
  * - status: "all" | "open" | "resolved"
@@ -60,12 +64,14 @@ export async function GET(request: NextRequest) {
 
     const service = searchParams.get("service")?.trim() || null;
 
+    // 10 incidents per page. skip = how many to jump over for the requested page.
     const { page, limit, skip } = getPagination(searchParams, 10);
 
     // Build MongoDB query
     const db = await connectToDatabase();
     const col = db.collection("incidents");
 
+    // Build the MongoDB filter. A condition is only added when the user chose that filter.
     const query: IncidentQueryFilter = {};
 
     // Status filter
@@ -105,7 +111,8 @@ export async function GET(request: NextRequest) {
       top_tags: 1,
     };
 
-    // Query with sorting by timestamp desc (lastSeen)
+    // Newest activity first (lastSeen); ties go to the higher priority.
+    // maxTimeMS: give up after 5 s instead of hanging the page on a slow query.
     // Run the query with a maxTimeMS so slow queries fail fast instead of blocking the renderer
     const cursor = col
       .find(query, { projection })
@@ -123,6 +130,8 @@ export async function GET(request: NextRequest) {
       return errorResponse(`Database query failed: ${msg}`, 503, "DB_QUERY_FAILED");
     }
 
+    // Raw MongoDB documents contain ObjectIds and Date objects. Convert them to plain
+    // JSON the browser can use, and fill defaults (a missing status becomes "open").
     const normalizedResults = results.map(normalizeIncident);
 
     return successResponse({
@@ -130,13 +139,16 @@ export async function GET(request: NextRequest) {
       pagination: {
         page,
         limit,
+        // NOTE: this is the number of incidents on THIS page, not the total number of
+        // matches (that would need countDocuments).
         total: normalizedResults.length,
       },
     });
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : "Internal Server Error";
 
-    // If DB is unavailable, return a bundled fallback dataset so the UI stays usable.
+    // If MongoDB is unreachable, serve a bundled sample file instead (with HTTP 200) so
+    // the page still renders. Downside: it hides a real outage behind fake data.
     if (typeof errorMessage === "string" && errorMessage.includes("MONGODB_CONNECT_ERROR")) {
       try {
         const fallbackPath = join(process.cwd(), "src", "lib", "sample-data", "incidents-fallback.json");
@@ -155,6 +167,9 @@ export async function GET(request: NextRequest) {
 }
 
 /**
+ * POST /api/incidents  (manual create - NOT part of the automatic pipeline;
+ * /api/ingest creates incidents on its own)
+ *
  * POST /api/incidents
  * Body: { service: string, priority?: number, fingerprint?: string, ... }
  */

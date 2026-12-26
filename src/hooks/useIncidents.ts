@@ -1,4 +1,11 @@
 /**
+ * Custom hook used by the incidents pages (and the dashboard page).
+ * It does three jobs:
+ *   1. keeps the filter state (search / status / priority / page) and mirrors it in the URL
+ *   2. fetches /api/incidents with SWR and re-fetches every 5 seconds (FLOW STEP 10)
+ *   3. exposes updateIncident() so the Resolve button can call the API (FLOW STEP 11)
+ * Note: this is POLLING (the browser asks again every 5 s). It is not push / real-time.
+ *
  * Custom hook for fetching and filtering incidents
  * Encapsulates SWR logic + filter state management
  * Syncs filters with URL query parameters
@@ -90,6 +97,9 @@ function serializeFiltersToUrl(filters: FilterState, page: number): URLSearchPar
 }
 
 /**
+ * SWR fetcher: call the API and return just the incidents array.
+ * (The pagination info in the API reply is ignored here.)
+ *
  * SWR fetcher function with proper typing
  */
 const fetcher = async (url: string): Promise<Incident[]> => {
@@ -110,6 +120,9 @@ const fetcher = async (url: string): Promise<Incident[]> => {
 };
 
 /**
+ * FLOW STEP 10 — SHOW: the SWR settings that keep the list fresh (re-fetch every 5 s).
+ * refreshInterval = ask the server again every 5 seconds, even if nothing changed.
+ *
  * SWR configuration for incidents
  */
 const swrConfig: SWRConfiguration<Incident[], Error> = {
@@ -200,6 +213,10 @@ export function useIncidents(initialFilters?: Partial<FilterState>): UseIncident
   const apiURL = buildQuery();
 
   /**
+   * FLOW STEP 10 — SHOW: this call fetches the list, and SWR repeats it every 5 seconds.
+   * It also re-runs whenever the URL (filters / page) changes (see swrConfig above).
+   * The result flows down:  incidents -> <IncidentList> -> one <IncidentCard> each.
+   *
    * Fetch incidents with automatic refetch on filter/page change
    * Uses SWR for caching, revalidation, and error handling
    */
@@ -212,6 +229,10 @@ export function useIncidents(initialFilters?: Partial<FilterState>): UseIncident
   const incidents: Incident[] = data ?? [];
 
   /**
+   * FLOW STEP 11 — ACT: updateIncident() sends the PATCH, then refreshes the list at once.
+   * Called by the Resolve button. The PATCH goes to src/app/api/incidents/[id]/route.ts,
+   * then mutate() re-fetches so the card updates without waiting for the next poll.
+   *
    * Update an incident (e.g., resolve it)
    * Automatically triggers SWR revalidation after successful update
    */

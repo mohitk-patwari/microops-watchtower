@@ -1,4 +1,8 @@
 // Usage: node scripts/send_events.js
+//
+// Manual test only: fires 100 IDENTICAL fake events straight at /api/ingest at once.
+// It bypasses demo-service, so it is NOT how real data reaches Watchtower. Use it to
+// test dedup under a burst (all 100 should become one incident with count 100).
 
 const url = "http://localhost:3000/api/ingest";
 

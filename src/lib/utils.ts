@@ -1,11 +1,23 @@
 import { PriorityFilter, IncidentDocument, Incident } from "@/types/incidents";
 import { WithId, Document } from "mongodb";
 
+/**
+ * Priority Band thresholds (see CONTEXT.md). Single source of truth for the
+ * high/medium/low cutoffs on the 1-10 priority scale — every consumer
+ * (filtering, badge coloring, dashboard aggregation) imports this instead of
+ * repeating the numbers, after a past bug (backlog item #8) came from two
+ * places disagreeing on the priority scale.
+ */
+export const PRIORITY_BANDS = {
+  high: 7, // priority >= 7
+  medium: 4, // priority >= 4 and < high
+} as const;
+
 export function buildPriorityQuery(priority: PriorityFilter) {
   const ranges = {
-    high: { $gte: 7 },
-    medium: { $gte: 4, $lte: 6 },
-    low: { $lte: 3 },
+    high: { $gte: PRIORITY_BANDS.high },
+    medium: { $gte: PRIORITY_BANDS.medium, $lte: PRIORITY_BANDS.high - 1 },
+    low: { $lte: PRIORITY_BANDS.medium - 1 },
   } as const;
 
   if (priority === "all") {

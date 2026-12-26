@@ -1,3 +1,5 @@
+// GET /api/health - is the app able to reach MongoDB?
+// It only pings MongoDB. It does not check Redis (Redis is optional).
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 
